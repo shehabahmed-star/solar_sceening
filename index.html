@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فرز مواقع الطاقة الشمسية في صعيد مصر</title>
+<meta name="description" content="خريطة تفاعلية لفرز أولي لمناطق تستاهل دراسة لمحطات الطاقة الشمسية في صعيد مصر، بأوزان تقدر تغيّرها.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0c0e; --surface:#111316; --ink:#dedbd3; --strong:#f3f0e8; --mute:#8c8a84; --rule:#2a2c30; --rule2:#1c1e21;
+  --accent:#e8a317; --excl:#08090b; --mapbg:#060709;
+  --grid:#86a9cc; --road:#3b3f45; --sub:#d6dde6;
+  --ok:#8bbf7a; --mid:#e0a84a; --bad:#d9786f;
+  --font:'IBM Plex Sans Arabic','Segoe UI',Tahoma,system-ui,sans-serif; --mono:'IBM Plex Mono',Consolas,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{line-height:1.75;font-size:15px}
+.wrap{max-width:1300px;margin:0 auto;padding:0 20px}
+a{color:var(--accent);text-underline-offset:3px}
+/* ---- ترويسة ---- */
+.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;padding:30px 0 18px;border-bottom:1px solid var(--rule)}
+@media (max-width:760px){.top{grid-template-columns:1fr}}
+.kicker{margin:0 0 4px;font-size:12.5px;color:var(--accent);letter-spacing:.02em}
+h1{margin:0;font-size:clamp(25px,3.6vw,34px);line-height:1.3;font-weight:600;color:var(--strong)}
+.lead{margin:8px 0 0;max-width:68ch;color:var(--mute);font-size:14.5px}
+.meta{font-size:12.5px;color:var(--mute);line-height:1.8}
+.meta b{color:var(--ink);font-weight:500}
+/* ---- الشبكة الرئيسية ---- */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;margin-top:22px;align-items:start}
+@media (max-width:960px){.main{grid-template-columns:1fr}}
+figure{margin:0}
+.mapfig{position:relative;height:min(74vh,720px);min-height:420px;background:var(--mapbg);border:1px solid var(--rule);touch-action:none}
+@media (max-width:960px){.mapfig{height:64vh}}
+canvas#map{display:block;width:100%;height:100%;cursor:grab}
+canvas#map:active{cursor:grabbing}
+.zoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;border:1px solid var(--rule);background:var(--surface)}
+.zoom button{width:34px;height:34px;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink);font:500 18px var(--font);cursor:pointer}
+.zoom button:last-child{border-bottom:0;font-size:13px}
+.zoom button:hover{background:#1a1d21}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);background:var(--mapbg)}
+.loading[hidden]{display:none}
+.cap{margin:7px 0 0;font-size:12px;color:var(--mute)}
+/* ---- الشريط تحت الخريطة ---- */
+.strip{display:grid;grid-template-columns:300px 1fr;gap:0;border:1px solid var(--rule);border-top:0;background:var(--surface)}
+@media (max-width:760px){.strip{grid-template-columns:1fr}}
+.strip>div{padding:12px 16px 14px}
+.strip>div+div{border-right:1px solid var(--rule)}
+@media (max-width:760px){.strip>div+div{border-right:0;border-top:1px solid var(--rule)}}
+h3{margin:0 0 8px;font-size:12.5px;font-weight:500;color:var(--mute);letter-spacing:.02em}
+canvas#loc{display:block;width:100%;height:190px}
+.key{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+@media (max-width:520px){.key{grid-template-columns:1fr}}
+.key h3{grid-column:1/-1;margin-bottom:2px}
+.classes{display:flex;flex-direction:column;gap:3px}
+.classes .r{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:center;font-size:12.5px}
+.classes .sw{height:12px;border:1px solid rgba(255,255,255,.08)}
+.classes .rg{font-family:var(--mono);direction:ltr;text-align:right;color:var(--ink)}
+.layers{display:flex;flex-direction:column;gap:3px}
+.lay{display:grid;grid-template-columns:18px 26px 1fr;gap:8px;align-items:center;font-size:12.5px;cursor:pointer;user-select:none}
+.lay input{margin:0;accent-color:var(--accent)}
+.lay .sym{height:12px;display:flex;align-items:center;justify-content:center}
+.lay .sym i{display:block}
+/* ---- العمود الجانبي ---- */
+.side h2{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--strong)}
+.side section{padding:0 0 18px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+.side section:last-child{border-bottom:0}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--rule);margin-bottom:8px}
+.seg button{flex:1 1 auto;border:0;border-left:1px solid var(--rule);background:transparent;color:var(--mute);padding:5px 8px;font:500 12px var(--font);cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-left:0}
+.seg button.on{background:var(--accent);color:#15110a}
+.sl{margin:11px 0}
+.sl label{display:flex;justify-content:space-between;font-size:13px}
+.sl output{font-family:var(--mono);color:var(--strong);direction:ltr}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:2px 0 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:16px;margin-top:-7px;background:var(--accent);border:0;border-radius:1px}
+input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--accent);border:0;border-radius:1px}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--rule2);font-size:13px}
+.stat:first-of-type{border-top:0}
+.stat b{font:500 15px var(--mono);color:var(--strong);direction:ltr}
+.hint{font-size:12.5px;color:var(--mute);margin:6px 0 0;line-height:1.65}
+.card .big{font:500 26px var(--mono);color:var(--accent);line-height:1.2}
+.card .big small{font:400 12.5px var(--font);color:var(--mute)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0;font-size:13px}
+.card dt{color:var(--mute)} .card dd{margin:0;font-family:var(--mono);direction:ltr;text-align:right;color:var(--ink)}
+.bar-row{display:grid;grid-template-columns:104px 1fr 30px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.bar-row i{display:block;height:5px;background:var(--rule);position:relative}
+.bar-row i s{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.bar-row span:last-child{font-family:var(--mono);direction:ltr;text-align:left}
+.empty{color:var(--mute);font-size:13px;margin:0}
+/* ---- أقسام الصفحة ---- */
+.block{margin-top:34px}
+.block>h2{margin:0 0 10px;font-size:17px;font-weight:600;color:var(--strong)}
+.tbl{overflow-x:auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+th,td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--rule2);white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:12px;border-bottom:1px solid var(--rule)}
+td.n,th.n{font-family:var(--mono);direction:ltr}
+th.n{font-family:var(--font)}
+tr.row{cursor:pointer} tr.row:hover td{background:#13151a}
+tr.sel td{background:#17140c} tr.sel td:first-child{box-shadow:inset -3px 0 0 var(--accent)}
+.tag{font-size:12px}
+.t-ok{color:var(--ok)} .t-mid{color:var(--mid)} .t-bad{color:var(--bad)}
+.warn{border-right:3px solid var(--accent);padding:6px 16px;background:var(--surface);font-size:14px;max-width:none}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.notes h2{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--strong)}
+.notes ul{margin:0;padding-right:18px;font-size:13.5px;color:var(--ink)}
+.notes li{margin:5px 0}
+footer{margin:34px 0 44px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--mute);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <p class="kicker">خريطة تفاعلية · صعيد مصر</p>
+    <h1>فرز مواقع الطاقة الشمسية</h1>
+    <p class="lead">أين الأرض الأنسب مبدئياً لمحطة شمسية؟ مسطّحة، جرداء، قريبة من خطوط النقل والمحطات والطرق، وبعيدة عن الزراعة والمحميات ومجاري السيول. غيّر أهمية كل معيار وشوف الخريطة والمواقع بتتغيّر.</p>
+  </div>
+  <div class="meta">إعداد وتحليل: <b>م. شهاب أحمد</b><br>منطقة الدراسة: أسيوط وسوهاج وقنا وجزء من الأقصر<br>بيانات OSM وقت التنزيل (ديسمبر 2026 تقريباً)</div>
+</header>
+
+<div class="main">
+  <div>
+    <figure class="mapfig" id="mapfig">
+      <canvas id="map" aria-label="خريطة ملاءمة الأراضي للطاقة الشمسية"></canvas>
+      <div class="loading" id="loading">جاري تحميل البيانات…</div>
+      <div class="zoom"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="كل المنطقة">⤢</button></div>
+    </figure>
+    <div class="strip">
+      <div>
+        <h3>موقع منطقة الدراسة</h3>
+        <canvas id="loc" aria-label="خريطة موقع منطقة الدراسة داخل مصر"></canvas>
+      </div>
+      <div>
+        <div class="key">
+          <h3>مفتاح الخريطة</h3>
+          <div>
+            <div class="classes" id="classes"></div>
+          </div>
+          <div class="layers" id="layers"></div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">درجة الملاءمة من 0 إلى 100 بالأوزان الحالية، في خلايا 500 × 500 م. الشبكة الكهربية والطرق من OpenStreetMap.</p>
+  </div>
+
+  <aside class="side">
+    <section>
+      <h2>أهمية كل معيار</h2>
+      <div class="seg" id="presets"></div>
+      <div id="sliders"></div>
+      <div class="sl">
+        <label><span>أعلى نسبة من الأراضي</span><output id="topOut">100٪</output></label>
+        <input type="range" id="top" min="5" max="100" step="5" value="100" aria-label="أعلى نسبة من الأراضي">
+      </div>
+    </section>
+    <section>
+      <h2>أثر الأوزان على المواقع</h2>
+      <div class="stat"><span>مواقع فضلت في أول 10 (مقارنة بالأساسي)</span><b id="k1">—</b></div>
+      <div class="stat"><span>الفرق بين أول وآخر موقع (من 100)</span><b id="k2">—</b></div>
+      <p class="hint" id="khint"></p>
+    </section>
+    <section>
+      <h2>الموقع المختار</h2>
+      <div id="card" class="card"><p class="empty">اضغط على موقع مرقّم في الخريطة أو في الجدول.</p></div>
+    </section>
+  </aside>
+</div>
+
+<section class="block">
+  <h2>أفضل 30 موقع <span style="font-weight:400;color:var(--mute);font-size:13px">· مربع 1.2 × 1.2 كم ≈ 144 هكتار</span></h2>
+  <div class="tbl"><table id="tbl">
+    <thead><tr><th class="n">الآن</th><th class="n">الأساسي</th><th class="n">الدرجة</th><th class="n">الميل °</th><th class="n">أقرب خط نقل (كم)</th><th class="n">أقرب محطة (كم)</th><th class="n">أقرب طريق (كم)</th><th>ثبات الترتيب</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="hint">أقرب خط نقل وأقرب محطة محسوبين من الخريطة نفسها (دقة تقريبية ±0.2 كم). «ثبات الترتيب» = مدى تحرّك ترتيب الموقع تحت 5 مجموعات أوزان (الأساسي، الشبكة أهم، الميل أهم، الطرق أهم، متساوية).</p>
+</section>
+
+<section class="block warn">
+  <b>اقرأ ده قبل أي استنتاج.</b> ده فرز أولي لمناطق تستاهل دراسة، مش دراسة جدوى ولا تخصيص أراضي ولا ترشيح موقع بعينه. مفيش في الحسابات: ملكية الأرض والتصاريح، المناطق العسكرية والمحاجر والآثار وأراضي الاستصلاح المخصصة، قدرة الشبكة على استيعاب الحمل، أو أي زيارة ميدانية.
+</section>
+
+<section class="block notes cols">
+  <div>
+    <h2>إزاي اتعملت</h2>
+    <ul>
+      <li><b>استبعاد:</b> ميل أكتر من 5°، أرض جرداء أقل من 80٪، مباني أو زراعة (وحواليها ~700 م)، المحميات الطبيعية (حسب قاعدة WDPA، وحدودها قد تكون غير دقيقة)، ومجاري السيول (ارتفاع ≤ 3 م فوق مجرى تصريفه ≥ 0.5 كم²).</li>
+      <li><b>درجات 0–100 للأرض الصالحة:</b> الميل (100 عند 0° وصفر عند 5°)، القرب من خط نقل أو محطة (100 حتى 2 كم وصفر عند 30 كم)، القرب من الطرق (100 حتى 1 كم وصفر عند 15 كم)، الإشعاع الشمسي (مقياس ثابت 5.5–7 كيلوواط ساعة/م²/يوم)، وجودة الأرض.</li>
+      <li><b>الأوزان الأساسية:</b> شبكة 35٪، ميل 25٪، طرق 20٪، إشعاع 10٪، جودة الأرض 10٪. اختيار تقديري، عشان كده الصفحة بتسيبك تغيّرها.</li>
+      <li><b>المواقع:</b> أعلى 30 مربع 1.2×1.2 كم أرضه صالحة بنسبة 98٪ على الأقل، ومتباعدين 2.5 كم، مختارين بالأوزان الأساسية. لما تغيّر الأوزان بيتعاد حساب درجتهم وترتيبهم، لكن المواقع نفسها ثابتة.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>حدود البيانات</h2>
+    <ul>
+      <li>القطعتان الكبيرتان الفاضيتان في الشرق (شرق أسيوط وسوهاج) محميات حسب WDPA، اتأكدنا من ده على الطبقة نفسها، لكن ما راجعناش حدود كل محمية على الواقع.</li>
+      <li>الإشعاع الشمسي من ERA5-Land بدقة ~9 كم، والفرق بين المواقع جواه صغير جداً (6.3–6.6 كيلوواط ساعة/م²/يوم)، فتأثيره محدود.</li>
+      <li>الميل من Copernicus DEM (30 م)، ومجاري السيول من MERIT Hydro (~90 م): بتلقط الأودية الكبيرة والمتوسطة مش كل مسيل صغير.</li>
+      <li>الشبكة الكهربية والطرق من OpenStreetMap وممكن تكون ناقصة. «خطوط النقل» هنا = <code>power=line</code>، ومش بنعرف الجهد في كل الحالات.</li>
+      <li>القرب من خط نقل مش معناه إمكانية التوصيل: التوصيل بيتم عند محطة تحويل، وبعض المواقع قريبة من خط لكن بعيدة عن أقرب محطة بعشرات الكيلومترات (شوف عمود «أقرب محطة»). الدرجة هنا بتحسب القرب لأقرب خط <i>أو</i> محطة.</li>
+      <li>مقياس الدرجات والأوزان قرارات تقديرية وليها تأثير على الترتيب. كتير من المواقع متقاربة جداً في الدرجة، فالترتيب الدقيق بينها مش مهم.</li>
+      <li>المساحة الصالحة مبدئياً (<span id="allowedKm">—</span> كم²) رقم نظري، والمتاح فعلاً أقل بكتير.</li>
+      <li>خريطة الموقع (مصر والوادي) مخطط تقريبي مستخرج من بيانات سكانية، مش حدود رسمية.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  المصادر مع الاعتراف بأصحابها: OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 · ESA WorldCover 2021 · ERA5-Land (ECMWF/Copernicus) · MERIT Hydro (Yamazaki et al.) · WDPA (UNEP-WCMC &amp; IUCN). المعالجة في Google Earth Engine وQGIS.<br>
+  مجهود تعليمي شخصي، مش منتج هندسي ولا بيمثّل أي جهة.
+</footer>
+</div>
+<script src="solar_data.js"></script>
+<script src="locator.js"></script>
+<script>
+(function(){
+'use strict';
+var D=window.SOLAR; if(!D){document.getElementById('loading').textContent='تعذّر تحميل البيانات (solar_data.js)';return;}
+var NX=D.nx,NY=D.ny,CELL=D.cell,N=NX*NY,NAMES=D.names;
+var LABEL={slope:'الميل',grid:'القرب من الشبكة',road:'القرب من الطرق',ghi:'الإشعاع الشمسي',bare:'جودة الأرض'};
+var bin=atob(D.blob),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+var B={};NAMES.forEach(function(n,k){B[n]=bytes.subarray(k*N,(k+1)*N);});var FR=bytes.subarray(5*N,6*N);
+var BASE=D.W;
+var PRESETS=[['الأساسي',BASE],['الشبكة أهم',{slope:.20,grid:.50,road:.15,ghi:.05,bare:.10}],['الميل أهم',{slope:.45,grid:.25,road:.15,ghi:.05,bare:.10}],['الطرق أهم',{slope:.20,grid:.30,road:.40,ghi:.05,bare:.05}],['متساوية',{slope:.2,grid:.2,road:.2,ghi:.2,bare:.2}]];
+var vals={};NAMES.forEach(function(n){vals[n]=Math.round(BASE[n]*100);});
+var topPct=100,selected=null,layerOn={lines:true,subs:true,roads:true,sites:true,cities:true,grat:true};
+
+/* ---- الألوان: تدرج أحادي اللون (خشبي → أصفر فاتح)، 6 فئات ---- */
+var CLS=[[58,42,20],[107,69,19],[168,105,26],[217,154,43],[242,195,90],[255,240,184]],NC=CLS.length;
+var HEX=CLS.map(function(c){return 'rgb('+c.join(',')+')';});
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+
+/* ---- UTM 36N ---- */
+function utm(lat,lon){var a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),p=lat*Math.PI/180,l=(lon-33)*Math.PI/180,
+ Nn=a/Math.sqrt(1-e2*Math.pow(Math.sin(p),2)),T=Math.pow(Math.tan(p),2),C=ep2*Math.pow(Math.cos(p),2),A=Math.cos(p)*l,
+ M=a*((1-e2/4-3*e2*e2/64-5*Math.pow(e2,3)/256)*p-(3*e2/8+3*e2*e2/32+45*Math.pow(e2,3)/1024)*Math.sin(2*p)+(15*e2*e2/256+45*Math.pow(e2,3)/1024)*Math.sin(4*p)-(35*Math.pow(e2,3)/3072)*Math.sin(6*p));
+ return [k0*Nn*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120)+500000,
+ k0*(M+Nn*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720))];}
+var ox=[],oy=[];D.sites.forEach(function(s){var u=utm(s.lat,s.lon),cx=(s.box[0]+s.box[2])/2,cy=(s.box[1]+s.box[3])/2;ox.push(u[0]-cx*10);oy.push(u[1]+cy*10);});
+ox.sort(function(a,b){return a-b;});oy.sort(function(a,b){return a-b;});var X0=ox[ox.length>>1],Y0=oy[oy.length>>1];
+function relOf(lat,lon){var u=utm(lat,lon);return [(u[0]-X0)/10,(Y0-u[1])/10];}
+var CITIES=[['أسيوط',27.18,31.18],['سوهاج',26.56,31.69],['قنا',26.16,32.72],['الأقصر',25.70,32.64]].map(function(c){var r=relOf(c[1],c[2]);return {n:c[0],x:r[0],y:r[1]};});
+// شبكة إحداثيات (كل 0.5°): نقطة تقاطع كل خط مع حافة البيانات الغربية/العلوية لتحديد مكان الرقم
+var GRAT={lat:[],lon:[]};
+[25.0,25.5,26.0,26.5,27.0,27.5].forEach(function(L){var pts=[],best=null;for(var lo=30.8;lo<=33.7;lo+=.05){var r=relOf(L,lo);pts.push(r);if(!best||Math.abs(r[0])<Math.abs(best[0]))best=r;}GRAT.lat.push({v:L,pts:pts,lab:best});});
+[31.0,31.5,32.0,32.5,33.0,33.5].forEach(function(L){var pts=[],best=null;for(var la=24.9;la<=27.7;la+=.05){var r=relOf(la,L);pts.push(r);if(!best||Math.abs(r[1])<Math.abs(best[1]))best=r;}GRAT.lon.push({v:L,pts:pts,lab:best});});
+
+/* ---- مسافات المواقع ---- */
+function dseg(px,py,ax,ay,bx,by){var dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));var x=ax+t*dx-px,y=ay+t*dy-py;return Math.sqrt(x*x+y*y);}
+D.sites.forEach(function(s){var cx=(s.box[0]+s.box[2])/2,cy=(s.box[1]+s.box[3])/2,m=1e12;
+  D.lines.forEach(function(l){for(var i=0;i+3<l.length;i+=2){var d=dseg(cx,cy,l[i],l[i+1],l[i+2],l[i+3]);if(d<m)m=d;}});
+  s.dl=m*0.01;var ms=1e12;D.subs.forEach(function(p){var d=Math.hypot(p.p[0]-cx,p.p[1]-cy);if(d<ms)ms=d;});s.ds=ms*0.01;s.cx=cx;s.cy=cy;});
+
+/* ---- حساب الخريطة ---- */
+var heat=document.createElement('canvas');heat.width=NX;heat.height=NY;var hctx=heat.getContext('2d');var img=hctx.createImageData(NX,NY);
+var V=new Float32Array(N),tmp=new Float32Array(N),LO=0,HI=1;
+function normW(){var s=0;NAMES.forEach(function(n){s+=vals[n];});var w={};NAMES.forEach(function(n){w[n]=s>0?vals[n]/s:1/NAMES.length;});return w;}
+function siteScore(s,w){var t=0;NAMES.forEach(function(n){t+=w[n]*s.c[n];});return t;}
+function recompute(){
+  var w=normW(),lo=1e9,hi=-1e9,cnt=0;
+  for(var i=0;i<N;i++){if(FR[i]===0){V[i]=NaN;continue;}
+    var v=w.slope*B.slope[i]+w.grid*B.grid[i]+w.road*B.road[i]+w.ghi*B.ghi[i]+w.bare*B.bare[i];V[i]=v;if(v<lo)lo=v;if(v>hi)hi=v;tmp[cnt++]=v;}
+  LO=lo;HI=hi;
+  var cut=-1e9;if(topPct<100&&cnt){var arr=tmp.subarray(0,cnt);arr.sort();cut=arr[Math.min(cnt-1,Math.floor(cnt*(1-topPct/100)))];}
+  var d=img.data,rng=Math.max(hi-lo,1e-6);
+  for(var j=0;j<N;j++){var o=j*4,v2=V[j];
+    if(v2!==v2){d[o+3]=0;continue;}
+    if(v2<cut){d[o]=120;d[o+1]=118;d[o+2]=112;d[o+3]=38;continue;}
+    var k=Math.max(0,Math.min(NC-1,Math.floor((v2-lo)/rng*NC)));d[o]=CLS[k][0];d[o+1]=CLS[k][1];d[o+2]=CLS[k][2];d[o+3]=Math.round(90+165*Math.min(1,FR[j]/100));}
+  hctx.putImageData(img,0,0);
+  var sc=D.sites.map(function(s){return {s:s,v:siteScore(s,w)};});sc.sort(function(a,b){return b.v-a.v;});
+  sc.forEach(function(e,k){e.s.now=k+1;e.s.val=e.v;});
+  var bsc=D.sites.map(function(s){return {s:s,v:siteScore(s,BASE)};});bsc.sort(function(a,b){return b.v-a.v;});
+  var t10=new Set(sc.slice(0,10).map(function(e){return e.s.id;})),ov=0;bsc.slice(0,10).forEach(function(e){if(t10.has(e.s.id))ov++;});
+  var sp=sc[0].v-sc[sc.length-1].v;
+  document.getElementById('k1').textContent=ov+' / 10';document.getElementById('k2').textContent=sp.toFixed(1);
+  document.getElementById('khint').textContent=sp<6?'الفرق صغير بين المواقع: الترتيب الدقيق بينها مش حاسم، والأهم تعتبرهم مجموعة مواقع واعدة.':'في فرق ملحوظ بين أعلى وأقل موقع بالأوزان الحالية.';
+  renderClasses();renderTable(sc);if(selected!==null)selectSite(selected,false);draw();}
+function renderClasses(){var h='',rng=(HI-LO)/NC;for(var k=NC-1;k>=0;k--){h+='<div class="r"><span class="sw" style="background:'+HEX[k]+'"></span><span class="rg">'+(LO+k*rng).toFixed(0)+' – '+(LO+(k+1)*rng).toFixed(0)+'</span></div>';}
+  h+='<div class="r"><span class="sw" style="background:var(--excl)"></span><span>أرض مستبعدة (محميات، ميل، زراعة، سيول…)</span></div>';document.getElementById('classes').innerHTML=h;}
+
+/* ---- واجهة ---- */
+var slEl=document.getElementById('sliders');
+['grid','slope','road','ghi','bare'].forEach(function(n){var d=document.createElement('div');d.className='sl';d.innerHTML='<label><span>'+LABEL[n]+'</span><output id="o_'+n+'"></output></label><input type="range" min="0" max="100" step="5" id="r_'+n+'" aria-label="'+LABEL[n]+'">';slEl.appendChild(d);
+  d.querySelector('input').addEventListener('input',function(e){vals[n]=+e.target.value;syncSliders();markPreset();sched();});});
+function syncSliders(){var w=normW();NAMES.forEach(function(n){document.getElementById('r_'+n).value=vals[n];document.getElementById('o_'+n).textContent=Math.round(w[n]*100)+'٪';});}
+var pEl=document.getElementById('presets');
+PRESETS.forEach(function(p){var b=document.createElement('button');b.textContent=p[0];b.addEventListener('click',function(){NAMES.forEach(function(n){vals[n]=Math.round(p[1][n]*100);});syncSliders();markPreset();sched();});pEl.appendChild(b);});
+function markPreset(){var w=normW();Array.prototype.forEach.call(pEl.children,function(b,i){var p=PRESETS[i][1],ok=NAMES.every(function(n){return Math.abs(w[n]-p[n])<.011;});b.classList.toggle('on',ok);});}
+document.getElementById('top').addEventListener('input',function(e){topPct=+e.target.value;document.getElementById('topOut').textContent=topPct+'٪';sched();});
+var raf=0;function sched(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;recompute();});}
+
+var LAYERS=[['lines','خط نقل','<i style="width:20px;height:0;border-top:1.5px solid var(--grid)"></i>'],['subs','محطة تحويل','<i style="width:8px;height:8px;border:1.5px solid var(--sub)"></i>'],['roads','طريق رئيسي','<i style="width:20px;height:0;border-top:1px solid #6a6f78"></i>'],['sites','موقع مرشّح','<i style="width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;background:#0b0c0e"></i>'],['cities','أسماء المدن','<i style="font-size:10px;color:var(--ink);font-style:normal">أ</i>'],['grat','شبكة الإحداثيات','<i style="width:14px;height:14px;border:1px dashed var(--mute);border-width:0 1px 1px 0"></i>']];
+var lyEl=document.getElementById('layers');
+LAYERS.forEach(function(l){var lab=document.createElement('label');lab.className='lay';lab.innerHTML='<input type="checkbox" checked><span class="sym">'+l[2]+'</span><span>'+l[1]+'</span>';
+  lab.querySelector('input').addEventListener('change',function(e){layerOn[l[0]]=e.target.checked;draw();});lyEl.appendChild(lab);});
+
+function stab(s){var r=s.rk[1]-s.rk[0];return r<=3?['ثابت','t-ok']:(r<=8?['متوسط','t-mid']:['متحرك','t-bad']);}
+function renderTable(sc){var h='';sc.forEach(function(e){var s=e.s,st=stab(s);
+  h+='<tr class="row'+(selected===s.id?' sel':'')+'" data-id="'+s.id+'"><td class="n"><b>'+s.now+'</b></td><td class="n">'+s.id+'</td><td class="n">'+e.v.toFixed(1)+'</td><td class="n">'+s.slope.toFixed(2)+'</td><td class="n">'+s.dl.toFixed(1)+'</td><td class="n">'+s.ds.toFixed(1)+'</td><td class="n">'+s.d_road.toFixed(1)+'</td><td><span class="tag '+st[1]+'">'+st[0]+' ('+s.rk[0]+'–'+s.rk[1]+')</span></td></tr>';});
+  document.querySelector('#tbl tbody').innerHTML=h;}
+document.querySelector('#tbl tbody').addEventListener('click',function(e){var tr=e.target.closest('tr');if(!tr)return;selectSite(+tr.dataset.id,true);});
+function selectSite(id,zoom){selected=id;var s=D.sites.filter(function(x){return x.id===id;})[0];if(!s)return;
+  var w=normW(),h='<div class="big">#'+s.now+' <small>(الأساسي: '+s.id+')</small></div>';
+  h+='<dl><dt>الدرجة</dt><dd>'+s.val.toFixed(1)+' / 100</dd><dt>الإحداثيات</dt><dd>'+s.lat.toFixed(4)+'°N, '+s.lon.toFixed(4)+'°E</dd><dt>متوسط الميل</dt><dd>'+s.slope.toFixed(2)+'°</dd><dt>أقرب خط نقل</dt><dd>'+s.dl.toFixed(1)+' كم</dd><dt>أقرب محطة تحويل</dt><dd>'+s.ds.toFixed(1)+' كم</dd><dt>أقرب طريق</dt><dd>'+s.d_road.toFixed(1)+' كم</dd><dt>ثبات الترتيب</dt><dd>'+s.rk[0]+'–'+s.rk[1]+'</dd></dl>';
+  ['grid','slope','road','ghi','bare'].forEach(function(n){h+='<div class="bar-row"><span>'+LABEL[n]+' <small style="color:var(--mute)">('+Math.round(w[n]*100)+'٪)</small></span><i><s style="width:'+s.c[n]+'%"></s></i><span>'+Math.round(s.c[n])+'</span></div>';});
+  h+='<p class="hint"><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+s.lat+','+s.lon+'">افتح الموقع في خرائط جوجل ↗</a> (للمراجعة البصرية بس)</p>';
+  document.getElementById('card').innerHTML=h;
+  if(zoom){view.cx=s.cx;view.cy=s.cy;view.s=Math.min(MAXS,Math.min(canvas.clientWidth,canvas.clientHeight)/700);}
+  Array.prototype.forEach.call(document.querySelectorAll('#tbl tbody tr'),function(tr){tr.classList.toggle('sel',+tr.dataset.id===selected);});draw();}
+
+/* ---- الخريطة الرئيسية ---- */
+var canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),dpr=1,W=0,H=0;
+var MAXS=1.2,WORLD_W=NX*CELL,WORLD_H=NY*CELL,view={cx:WORLD_W/2,cy:WORLD_H/2,s:.01};
+function fit(){view.cx=WORLD_W/2;view.cy=WORLD_H/2;view.s=Math.min(W/WORLD_W,H/WORLD_H)*.94;}
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
+function sx(x){return (x-view.cx)*view.s+W/2;}function sy(y){return (y-view.cy)*view.s+H/2;}
+function path(ls){ctx.beginPath();ls.forEach(function(l){ctx.moveTo(sx(l[0]),sy(l[1]));for(var i=2;i+1<l.length;i+=2)ctx.lineTo(sx(l[i]),sy(l[i+1]));});}
+function draw(){
+  if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.direction='rtl';ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=css('--mapbg');ctx.fillRect(0,0,W,H);
+  var x0=sx(0),y0=sy(0),w=WORLD_W*view.s,h=WORLD_H*view.s;
+  ctx.fillStyle=css('--excl');ctx.fillRect(x0,y0,w,h);
+  ctx.imageSmoothingEnabled=(CELL*view.s)<3;ctx.drawImage(heat,x0,y0,w,h);
+  if(layerOn.grat){ctx.strokeStyle='rgba(222,219,211,.13)';ctx.lineWidth=.6;ctx.setLineDash([2,4]);
+    GRAT.lat.concat(GRAT.lon).forEach(function(g){ctx.beginPath();g.pts.forEach(function(p,i){i?ctx.lineTo(sx(p[0]),sy(p[1])):ctx.moveTo(sx(p[0]),sy(p[1]));});ctx.stroke();});ctx.setLineDash([]);
+    ctx.fillStyle=css('--mute');ctx.font='400 10.5px '+css('--mono');ctx.direction='ltr';ctx.textBaseline='middle';
+    GRAT.lat.forEach(function(g){var x=sx(g.lab[0]),y=sy(g.lab[1]);if(y>12&&y<H-12){ctx.textAlign='right';ctx.fillText(g.v.toFixed(1)+'°N',Math.max(x-5,40),y);}});
+    GRAT.lon.forEach(function(g){var x=sx(g.lab[0]),y=sy(g.lab[1]);if(x>24&&x<W-24){ctx.textAlign='center';ctx.fillText(g.v.toFixed(1)+'°E',x,Math.max(y-9,12));}});ctx.direction='rtl';}
+  ctx.strokeStyle='#3a3d42';ctx.lineWidth=1;ctx.strokeRect(x0,y0,w,h);
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+  if(layerOn.roads){ctx.strokeStyle=css('--road');ctx.lineWidth=.8;path(D.roads);ctx.stroke();}
+  if(layerOn.lines){ctx.strokeStyle=css('--grid');ctx.lineWidth=1.2;ctx.lineJoin='round';path(D.lines);ctx.stroke();}
+  if(layerOn.subs){D.subs.forEach(function(p){var x=sx(p.p[0]),y=sy(p.p[1]);if(x<-10||y<-10||x>W+10||y>H+10)return;ctx.fillStyle=css('--mapbg');ctx.strokeStyle=css('--sub');ctx.lineWidth=1.3;ctx.fillRect(x-3.5,y-3.5,7,7);ctx.strokeRect(x-3.5,y-3.5,7,7);});}
+  ctx.restore();
+  if(layerOn.sites){D.sites.forEach(function(s){var x=sx(s.cx),y=sy(s.cy),bw=(s.box[2]-s.box[0])*view.s,sel=selected===s.id;
+    if(bw>8){ctx.strokeStyle=sel?css('--accent'):'#f3f0e8';ctx.lineWidth=sel?2.2:1.2;ctx.strokeRect(sx(s.box[0]),sy(s.box[1]),bw,bw);}
+    var r=sel?11:8.5,top=s.now<=3;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fillStyle=top?css('--accent'):'#0b0c0e';ctx.fill();ctx.lineWidth=sel?2.4:1.3;ctx.strokeStyle=sel?css('--accent'):'#f3f0e8';ctx.stroke();
+    ctx.fillStyle=top?'#15110a':'#f3f0e8';ctx.font='500 '+(s.now>9?9:10)+'px '+css('--mono');ctx.direction='ltr';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.now,x,y+.5);ctx.direction='rtl';});}
+  if(layerOn.cities){ctx.font='500 12px '+css('--font');ctx.textAlign='center';ctx.textBaseline='middle';CITIES.forEach(function(c){var x=sx(c.x),y=sy(c.y);ctx.fillStyle='#f3f0e8';ctx.beginPath();ctx.arc(x,y,2.4,0,6.2832);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=css('--mapbg');ctx.strokeText(c.n,x,y-11);ctx.fillText(c.n,x,y-11);});}
+  // مقياس بالشرائط + سهم الشمال
+  var m=10/view.s,nice=[1,2,5,10,20,50,100],km=m*80/1000,best=nice[0];nice.forEach(function(n){if(n<=km)best=n;});var bl=best*1000/m,bx=W-16-bl,by=H-24;
+  ctx.fillStyle='#f3f0e8';ctx.fillRect(bx,by,bl/2,4);ctx.fillStyle='#0b0c0e';ctx.fillRect(bx+bl/2,by,bl/2,4);ctx.strokeStyle='#f3f0e8';ctx.lineWidth=1;ctx.strokeRect(bx,by,bl,4);
+  ctx.direction='ltr';ctx.fillStyle='#f3f0e8';ctx.font='400 10.5px '+css('--mono');ctx.textBaseline='bottom';ctx.textAlign='left';ctx.fillText('0',bx,by-3);ctx.textAlign='right';ctx.fillText(best+' km',bx+bl,by-3);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='500 11px '+css('--mono');ctx.fillText('N',W-24,20);ctx.strokeStyle='#f3f0e8';ctx.beginPath();ctx.moveTo(W-24,26);ctx.lineTo(W-24,44);ctx.moveTo(W-28,31);ctx.lineTo(W-24,26);ctx.lineTo(W-20,31);ctx.stroke();ctx.direction='rtl';
+}
+/* تفاعل */
+var ptrs={},moved=0,tdown=0;
+function zoomAt(f,px,py){var wx=(px-W/2)/view.s+view.cx,wy=(py-H/2)/view.s+view.cy;view.s=Math.max(Math.min(W/WORLD_W,H/WORLD_H)*.5,Math.min(view.s*f,MAXS));view.cx=wx-(px-W/2)/view.s;view.cy=wy-(py-H/2)/view.s;draw();}
+canvas.addEventListener('wheel',function(e){e.preventDefault();var r=canvas.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:.8,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+canvas.addEventListener('pointerdown',function(e){canvas.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;tdown=Date.now();});
+canvas.addEventListener('pointermove',function(e){var p=ptrs[e.pointerId];if(!p)return;var ids=Object.keys(ptrs);
+  if(ids.length===1){var dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);view.cx-=dx/view.s;view.cy-=dy/view.s;p.x=e.clientX;p.y=e.clientY;draw();}
+  else if(ids.length===2){var o=ids[0]==e.pointerId?ptrs[ids[1]]:ptrs[ids[0]],d0=Math.hypot(p.x-o.x,p.y-o.y);p.x=e.clientX;p.y=e.clientY;var d1=Math.hypot(p.x-o.x,p.y-o.y);moved+=99;if(d0>0){var r=canvas.getBoundingClientRect();zoomAt(d1/d0,(p.x+o.x)/2-r.left,(p.y+o.y)/2-r.top);}}});
+canvas.addEventListener('pointerup',function(e){var had=ptrs[e.pointerId];delete ptrs[e.pointerId];if(had&&!Object.keys(ptrs).length&&moved<6&&Date.now()-tdown<500){var r=canvas.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top);}});
+canvas.addEventListener('pointercancel',function(e){delete ptrs[e.pointerId];});
+function tap(px,py){var best=null,bd=18;D.sites.forEach(function(s){var d=Math.hypot(sx(s.cx)-px,sy(s.cy)-py);if(d<bd){bd=d;best=s;}});
+  if(best&&layerOn.sites){selectSite(best.id,false);return;}
+  var gx=Math.floor(((px-W/2)/view.s+view.cx)/CELL),gy=Math.floor(((py-H/2)/view.s+view.cy)/CELL);if(gx<0||gy<0||gx>=NX||gy>=NY)return;
+  var i=gy*NX+gx,c=document.getElementById('card');selected=null;
+  if(FR[i]===0){c.innerHTML='<p class="empty">أرض مستبعدة في الخلية دي (500×500 م): ميل، زراعة أو مباني، محمية، مجرى سيل، أو أرض مش جرداء كفاية.</p>';}
+  else{var w=normW(),h='<div class="big" style="font-size:18px">خلية 500×500 م</div><dl><dt>الدرجة</dt><dd>'+V[i].toFixed(1)+' / 100</dd><dt>نسبة الأرض الصالحة</dt><dd>'+FR[i]+'٪</dd></dl>';
+    ['grid','slope','road','ghi','bare'].forEach(function(n){h+='<div class="bar-row"><span>'+LABEL[n]+' <small style="color:var(--mute)">('+Math.round(w[n]*100)+'٪)</small></span><i><s style="width:'+B[n][i]+'%"></s></i><span>'+B[n][i]+'</span></div>';});c.innerHTML=h;}
+  Array.prototype.forEach.call(document.querySelectorAll('#tbl tbody tr'),function(tr){tr.classList.remove('sel');});draw();}
+document.getElementById('zin').onclick=function(){zoomAt(1.5,W/2,H/2);};document.getElementById('zout').onclick=function(){zoomAt(1/1.5,W/2,H/2);};document.getElementById('zfit').onclick=function(){fit();draw();};
+
+/* ---- خريطة الموقع ---- */
+var lc=document.getElementById('loc'),lx=lc.getContext('2d');
+function drawLoc(){
+  var L=window.LOC;if(!L)return;var dp=Math.min(window.devicePixelRatio||1,2),w=lc.clientWidth,h=lc.clientHeight;lc.width=Math.round(w*dp);lc.height=Math.round(h*dp);lx.setTransform(dp,0,0,dp,0,0);lx.direction='rtl';
+  var k=Math.cos(27.5*Math.PI/180),minX=24.6*k,maxX=36.2*k,minY=21.8,maxY=31.9,sc=Math.min((w-8)/(maxX-minX),(h-8)/(maxY-minY)),offx=(w-(maxX-minX)*sc)/2,offy=(h-(maxY-minY)*sc)/2;
+  function P(lon,lat){return [offx+(lon*k-minX)*sc,offy+(maxY-lat)*sc];}
+  lx.clearRect(0,0,w,h);
+  function poly(r){lx.beginPath();r.forEach(function(p,i){var q=P(p[0],p[1]);i?lx.lineTo(q[0],q[1]):lx.moveTo(q[0],q[1]);});lx.closePath();}
+  L.land.forEach(function(r){poly(r);lx.fillStyle='#17191d';lx.fill();lx.strokeStyle='#4a4e55';lx.lineWidth=1;lx.stroke();});
+  L.valley.forEach(function(r){poly(r);lx.fillStyle='#4b5662';lx.fill();});
+  var b=L.box,a=P(b.w,b.n),z=P(b.e,b.s);lx.fillStyle='rgba(232,163,23,.22)';lx.fillRect(a[0],a[1],z[0]-a[0],z[1]-a[1]);lx.strokeStyle='#e8a317';lx.lineWidth=1.6;lx.strokeRect(a[0],a[1],z[0]-a[0],z[1]-a[1]);
+  lx.font='500 11px '+css('--font');lx.textBaseline='middle';
+  L.cities.forEach(function(c){var q=P(c[1],c[2]);lx.fillStyle='#dedbd3';lx.beginPath();lx.arc(q[0],q[1],2,0,6.2832);lx.fill();lx.textAlign=c[0]==='أسوان'?'right':'left';lx.fillText(c[0],q[0]+(c[0]==='أسوان'?-6:6),q[1]);});
+  lx.fillStyle='#e8a317';lx.textAlign='left';lx.fillText('منطقة الدراسة',z[0]+6,a[1]+(z[1]-a[1])/2);
+  lx.fillStyle='#8c8a84';lx.font='400 10px '+css('--font');lx.textAlign='left';lx.fillText('البحر المتوسط',offx+4,offy+8);
+  lx.textAlign='right';lx.fillText('البحر الأحمر',w-6,offy+(maxY-24)*sc);
+}
+window.addEventListener('resize',function(){resize();draw();drawLoc();});
+document.getElementById('allowedKm').textContent=D.allowed_km2.toLocaleString('en-US');
+resize();fit();syncSliders();markPreset();recompute();drawLoc();document.getElementById('loading').hidden=true;
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){draw();drawLoc();});
+window.__solar={D:D,view:view,select:selectSite};
+})();
+</script>
+</body>
+</html>
